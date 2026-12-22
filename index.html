@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CUDA 護城河攻防戰｜SemiAnalysis 三報告 × AI 算力重定價互動戰情室（2026-12-22）</title>
+<style>
+  :root {
+    --bg: #070e1b;
+    --bg2: #0f172a;
+    --card: #121d33;
+    --card2: #192844;
+    --bd: #283b5f;
+    --txt: #f1f5f9;
+    --muted: #94a3b8;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --red: #f43f5e;
+    --red-soft: rgba(244, 63, 94, 0.14);
+    --blue: #38bdf8;
+    --blue-soft: rgba(56, 189, 248, 0.14);
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 12% 0%, #172748 0%, var(--bg) 48%);
+    color: var(--txt);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1760px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 14px 16px 36px;
+    gap: 12px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0c1528 0%, #162646 100%);
+    border: 1px solid var(--bd);
+    border-top: 4px solid var(--amber);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .top-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand { min-width: 0; flex: 1 1 360px; }
+  .eyebrow {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    letter-spacing: 0.4px;
+  }
+  .badge-tag {
+    background: var(--violet-soft);
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    color: #ddd6fe;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .brand h1 {
+    margin: 4px 0 0;
+    font-size: clamp(19px, 2vw, 26px);
+    line-height: 1.25;
+  }
+  .brand p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .verdict-pill {
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+    color: #fde68a;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: 1px solid var(--bd);
+    background: var(--card2);
+    color: var(--txt);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 9px;
+    text-decoration: none;
+    transition: background .15s, border-color .15s;
+    font-family: inherit;
+  }
+  .btn:hover { background: #26395c; border-color: var(--blue); }
+  .btn-primary { background: #0284c7; border-color: #38bdf8; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn-green { background: var(--green-soft); border-color: var(--green); color: #a7f3d0; }
+  .btn-green:hover { background: rgba(16, 185, 129, 0.25); }
+
+  .audio-drawer {
+    display: none;
+    background: #0a1222;
+    border: 1px solid var(--bd);
+    border-radius: 11px;
+    padding: 12px 14px;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .audio-drawer.open { display: flex; }
+  .audio-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .track-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+  .track-btn {
+    cursor: pointer;
+    border: 1px solid var(--bd);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    transition: all .15s;
+  }
+  .track-btn.active {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+  #audioPlayer { width: 100%; height: 40px; }
+  .audio-desc { font-size: 12px; color: var(--muted); margin: 0; }
+
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi-card {
+    background: rgba(12, 20, 38, 0.72);
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    padding: 10px 12px;
+    min-width: 0;
+  }
+  .kpi-label { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kpi-val { font-size: clamp(16px, 1.45vw, 21px); font-weight: 800; margin-top: 2px; line-height: 1.25; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .c-amber { color: #fbbf24; }
+  .c-blue { color: #7dd3fc; }
+  .c-green { color: #34d399; }
+  .c-red { color: #fb7185; }
+  .c-violet { color: #c4b5fd; }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tab-btn {
+    cursor: pointer;
+    background: var(--card);
+    border: 1px solid var(--bd);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    font-family: inherit;
+    transition: all .15s;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .tab-btn:hover { background: var(--card2); color: var(--txt); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(56, 189, 248, 0.12));
+    border-color: var(--amber);
+    color: #fff;
+  }
+  .tab-btn small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .tab-btn.active small { color: #fde68a; }
+
+  .panel { display: none; gap: 12px; min-width: 0; }
+  .panel.active { display: grid; }
+  .grid-2 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+  .grid-2-eq { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .grid-2-wide { grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr); }
+  .panel > *, .card, .col-stack, .mini-box { min-width: 0; }
+  .col-stack { display: flex; flex-direction: column; gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--bd);
+    border-radius: 13px;
+    padding: 14px 16px;
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 15.5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 14px; color: #e2e8f0; }
+  .sub-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .pill-red { background: var(--red-soft); border-color: rgba(244,63,94,0.45); color: #fda4af; }
+  .pill-amber { background: var(--amber-soft); border-color: rgba(245,158,11,0.45); color: #fde68a; }
+  .pill-green { background: var(--green-soft); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+  .pill-blue { background: var(--blue-soft); border-color: rgba(56,189,248,0.45); color: #bae6fd; }
+  .pill-violet { background: var(--violet-soft); border-color: rgba(167,139,250,0.45); color: #ddd6fe; }
+
+  .mini-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .mini-box {
+    background: #0d172b;
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .mini-box .lbl { font-size: 11.5px; color: var(--muted); }
+  .mini-box .val { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+  .moat-layer { cursor: pointer; transition: opacity .15s, transform .15s; }
+  .moat-layer:hover { opacity: 0.92; }
+
+  .slider-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .slider-row {
+    background: #0d172b;
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .slider-head strong { color: #fde68a; font-size: 13px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  .filter-btn {
+    cursor: pointer;
+    border: 1px solid var(--bd);
+    background: #0d172b;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-family: inherit;
+  }
+  .filter-btn.active { background: var(--blue-soft); border-color: var(--blue); color: #e0f2fe; }
+  .search-input {
+    flex: 1 1 180px;
+    background: #0a1222;
+    border: 1px solid var(--bd);
+    color: var(--txt);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+    min-width: 140px;
+  }
+  .search-input:focus { outline: none; border-color: var(--blue); }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 8px 9px;
+    border-bottom: 1px solid rgba(40, 59, 95, 0.7);
+    text-align: left;
+    vertical-align: top;
+    word-break: break-word;
+  }
+  th {
+    background: #0d172b;
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  tr.stock-row { cursor: pointer; transition: background .12s; }
+  tr.stock-row:hover { background: rgba(56, 189, 248, 0.08); }
+  tr.stock-row.selected { background: rgba(245, 158, 11, 0.14); }
+
+  .detail-box {
+    background: #0d172b;
+    border: 1px solid var(--bd);
+    border-left: 4px solid var(--amber);
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .scenario-box {
+    border-radius: 11px;
+    padding: 12px 14px;
+    border: 1px solid var(--bd);
+    margin-top: 8px;
+  }
+  .redteam-item {
+    background: #0d172b;
+    border: 1px solid var(--bd);
+    border-left: 4px solid var(--red);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .redteam-item h3 { margin: 0 0 4px; color: #fda4af; font-size: 13.5px; }
+  .redteam-item p { margin: 0; font-size: 12.5px; color: #cbd5e1; }
+
+  .footer-bar {
+    margin-top: 8px;
+    border-top: 1px solid var(--bd);
+    padding-top: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  svg { max-width: 100%; height: auto; display: block; }
+
+  @media (max-width: 1100px) {
+    .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-2-eq, .grid-2-wide { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 680px) {
+    .app-shell { padding: 10px 10px 28px; }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tabs { grid-template-columns: minmax(0, 1fr); }
+    .mini-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="top-row">
+      <div class="brand">
+        <div class="eyebrow">
+          <span>2026-12-22 旗艦決策戰情室</span>
+          <span class="badge-tag">SemiAnalysis 三報告 × 紅隊實盤對帳</span>
+          <span class="badge-tag">離線單檔零裁切版</span>
+        </div>
+        <h1>CUDA 護城河攻防戰：AI 算力重定價互動戰情室</h1>
+        <p>聚焦 OpenAI GPT-Ada × Anthropic Claude Opus 5.6 如何鬆動軟體稅，並對照 12/21 美股與 12/22 台股實盤檢視物理牆防線</p>
+      </div>
+      <div class="top-actions">
+        <span class="verdict-pill">軟體稅鬆動、物理牆尚存：多極算力重定價進行式</span>
+        <button class="btn btn-primary" id="toggleAudioBtn" type="button">🎧 收聽雙版 Podcast（精簡／深度）</button>
+        <a class="btn btn-green" id="pdfBtn" href="./brief.pdf" target="_blank" rel="noopener">📄 開啟三頁戰情 PDF</a>
+      </div>
+    </div>
+
+    <!-- DUAL-TRACK AUDIO DRAWER -->
+    <section class="audio-drawer" id="audioDrawer" aria-label="雙軌 Podcast 播放器">
+      <div class="audio-top">
+        <div class="track-switch">
+          <button class="track-btn active" id="btnBrief" type="button" data-track="brief">⚡ 精簡精華版（10分13秒｜通勤抓重點）</button>
+          <button class="track-btn" id="btnDeep" type="button" data-track="deep">🎧 完整深度版（31分36秒｜完整七章節）</button>
+        </div>
+        <a class="btn" id="dlTrack" href="./podcast-brief.mp3" download>⬇ 下載目前音檔 MP3</a>
+      </div>
+      <audio id="audioPlayer" controls preload="metadata" src="./podcast-brief.mp3"></audio>
+      <p class="audio-desc" id="audioDesc">目前載入：精簡精華版（小晨 × 小宇對談）— 快速驗算 2.09× / 2.14× 數據、Opus 5.6 公開化衝擊與美台四大陣營重點。</p>
+    </section>
+
+    <!-- 5 KPI STRIP -->
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-label">MI355X vs 公開最佳 GB300</div>
+        <div class="kpi-val c-green">2.09×</div>
+        <div class="kpi-sub">每美元輸出（TCO $1.50 vs $2.31/hr）</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">GB300 vs 公開 Vera Rubin</div>
+        <div class="kpi-val c-amber">2.14×</div>
+        <div class="kpi-sub">500 tok/s 下舊卡吞吐仍高 37%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">硬體帳單估算壓縮上限</div>
+        <div class="kpi-val c-blue">-72%</div>
+        <div class="kpi-sub">$1 億最低壓至 $2,800 萬 [C]</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">公開 Opus 5.6 晶片／軟工</div>
+        <div class="kpi-val c-violet">61% / 60%</div>
+        <div class="kpi-sub">遠超閉門 GPT-Ada 37.1% / 28.9%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">12/21 美股收盤對照</div>
+        <div class="kpi-val c-red">NVDA $141</div>
+        <div class="kpi-sub">AMD $505｜AVGO $400｜TSM $358</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tabs" role="tablist" aria-label="戰情室分頁">
+    <button class="tab-btn active" type="button" data-tab="t1">01｜三報告拆解 ＆ 五層護城河<small>互動架構圖＋算術驗算＋GDPx 對照</small></button>
+    <button class="tab-btn" type="button" data-tab="t2">02｜雙模擬器：帳單壓縮 × 估值壓測<small>動態滑桿試算 CapEx 與傑文斯悖論</small></button>
+    <button class="tab-btn" type="button" data-tab="t3">03｜美台算力供應鏈查核器<small>陣營篩選＋關鍵字搜尋＋深度盯盤卡</small></button>
+    <button class="tab-btn" type="button" data-tab="t4">04｜紅隊拆彈 ＆ 90 天驗偽雷達<small>四條反方審計＋三燈指標＋[A/B/C] 表</small></button>
+  </nav>
+
+  <!-- TAB 01 -->
+  <main class="panel grid-2 active" id="panel-t1">
+    <section class="col-stack">
+      <div class="card">
+        <h2>AI 算力五層護城河透視圖 <span class="pill pill-amber">點擊任一層檢視詳情</span></h2>
+        <p class="sub-note">軟體越往上越容易被 Agentic AI 暴力重寫；越往下碰到物理頻寬、先進封裝與液冷散熱，防線越硬。</p>
+        <svg viewBox="0 0 640 315" width="640" height="315" aria-label="AI 算力五層護城河架構圖">
+          <g class="moat-layer" data-layer="L1">
+            <rect x="20" y="12" width="600" height="50" rx="9" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+            <text x="38" y="34" fill="#e2e8f0" font-size="14" font-weight="700">L1｜應用與模型框架層（PyTorch / API / Agent 編排）</text>
+            <text x="38" y="52" fill="#94a3b8" font-size="11.5">幾乎完全標準化與開源化，輝達鎖定力低</text>
+            <rect x="492" y="23" width="112" height="26" rx="13" fill="rgba(244,63,94,0.2)" stroke="#f43f5e"/>
+            <text x="548" y="40" text-anchor="middle" fill="#fda4af" font-size="11.5" font-weight="700">風險：高（標準）</text>
+          </g>
+          <g class="moat-layer" data-layer="L2">
+            <rect x="20" y="72" width="600" height="50" rx="9" fill="#2d1724" stroke="#f43f5e" stroke-width="2"/>
+            <text x="38" y="94" fill="#ffe4e6" font-size="14" font-weight="700">L2｜推論調度與服務棧（Dynamo / TensorRT-LLM vs vLLM / SGLang）</text>
+            <text x="38" y="112" fill="#fda4af" font-size="11.5">GPT-Ada 本次重創核心｜最吃排程演算法與 KV 快取管理</text>
+            <rect x="492" y="83" width="112" height="26" rx="13" fill="rgba(244,63,94,0.3)" stroke="#fb7185"/>
+            <text x="548" y="100" text-anchor="middle" fill="#fff1f2" font-size="11.5" font-weight="700">風險：極高（重災）</text>
+          </g>
+          <g class="moat-layer" data-layer="L3">
+            <rect x="20" y="132" width="600" height="50" rx="9" fill="#2c2210" stroke="#f59e0b" stroke-width="2"/>
+            <text x="38" y="154" fill="#fef3c7" font-size="14" font-weight="700">L3｜CUDA 與底層 GPU 算子層（PTX / SASS / Triton Kernel）</text>
+            <text x="38" y="172" fill="#fcd34d" font-size="11.5">昔日二十年護城河｜Opus 5.6 公開化後遷移門檻陡降</text>
+            <rect x="492" y="143" width="112" height="26" rx="13" fill="rgba(245,158,11,0.22)" stroke="#f59e0b"/>
+            <text x="548" y="160" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="700">風險：中高（鬆動）</text>
+          </g>
+          <g class="moat-layer" data-layer="L4">
+            <rect x="20" y="192" width="600" height="50" rx="9" fill="#10243d" stroke="#38bdf8" stroke-width="1.8"/>
+            <text x="38" y="214" fill="#e0f2fe" font-size="14" font-weight="700">L4｜NVLink 與機櫃級高速互連層（NVL72 / 銅纜背板 / Spectrum-X）</text>
+            <text x="38" y="232" fill="#7dd3fc" font-size="11.5">程式碼變不出不存在的頻寬｜All-to-All 通訊物理門檻高</text>
+            <rect x="492" y="203" width="112" height="26" rx="13" fill="rgba(56,189,248,0.2)" stroke="#38bdf8"/>
+            <text x="548" y="220" text-anchor="middle" fill="#bae6fd" font-size="11.5" font-weight="700">風險：中低（硬牆）</text>
+          </g>
+          <g class="moat-layer" data-layer="L5">
+            <rect x="20" y="252" width="600" height="50" rx="9" fill="#0d2a24" stroke="#10b981" stroke-width="2"/>
+            <text x="38" y="274" fill="#d1fae5" font-size="14" font-weight="700">L5｜先進製程、封裝、記憶體與液冷層（TSMC / CoWoS / HBM）</text>
+            <text x="38" y="292" fill="#6ee7b7" font-size="11.5">無論輝達、AMD 或 ASIC 贏球，物理層全都繞不開的賣水人</text>
+            <rect x="492" y="263" width="112" height="26" rx="13" fill="rgba(16,185,129,0.22)" stroke="#10b981"/>
+            <text x="548" y="280" text-anchor="middle" fill="#a7f3d0" font-size="11.5" font-weight="700">風險：最低（鐵壁）</text>
+          </g>
+        </svg>
+        <div class="detail-box" id="layerDetail" style="margin-top:10px;">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;">
+            <strong id="ldTitle" style="font-size:14.5px;color:#fde68a;">L3｜CUDA 與底層 GPU 算子層（預設檢視）</strong>
+            <span class="pill pill-amber" id="ldRisk">鬆動風險：中高</span>
+          </div>
+          <div id="ldBody" style="font-size:12.5px;color:#cbd5e1;">過去二十年非輝達晶片最痛的是「需要數百名頂尖工程師花數年手刻算子」。GPT-Ada 與公開版 Opus 5.6 讓 AI Agent 可自動對照硬體手冊生成高效能 Kernel，把適配週期從數月壓至數日；但 CUDA 在老牌科學計算與企業級除錯生態的長尾相容性短期仍具黏著度。</div>
+          <div id="ldDefense" style="font-size:12px;color:#7dd3fc;"><strong>代表防線與觀察點：</strong>輝達將自家 AI Agent 導入 CUDA/PTX 編譯器之反擊進度｜GitHub 上 ROCm / Triton 開源算子合併量。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="col-stack">
+      <div class="card">
+        <h2>2.09× 與 2.14× 算術透明拆解圖 <span class="pill pill-blue">[B] SemiAnalysis</span></h2>
+        <p class="sub-note">把「每小時成本價差」與「純吞吐效率領先」拆開堆疊，一眼看清 AI 軟體棧到底貢獻了多少？</p>
+        <svg viewBox="0 0 600 182" width="600" height="182" aria-label="2.09倍與2.14倍乘數拆解">
+          <rect x="0" y="0" width="600" height="182" rx="10" fill="#0d172b" stroke="#283b5f"/>
+          <!-- Row 1: MI355X vs GB300 -->
+          <text x="16" y="28" fill="#f1f5f9" font-size="12.5" font-weight="700">報告一：MI355X（AI 優化） vs 公開最佳 GB300</text>
+          <rect x="16" y="38" width="220" height="28" rx="6" fill="#0284c7"/>
+          <text x="126" y="56" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">硬體價差 1.54× ($2.31 ÷ $1.50)</text>
+          <text x="247" y="56" fill="#94a3b8" font-size="14" font-weight="800">×</text>
+          <rect x="262" y="38" width="160" height="28" rx="6" fill="#10b981"/>
+          <text x="342" y="56" text-anchor="middle" fill="#052e16" font-size="11.5" font-weight="700">隱含吞吐 1.36×</text>
+          <text x="434" y="56" fill="#94a3b8" font-size="14" font-weight="800">=</text>
+          <rect x="450" y="36" width="132" height="32" rx="7" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="1.5"/>
+          <text x="516" y="57" text-anchor="middle" fill="#6ee7b7" font-size="14" font-weight="800">2.09× 每美元</text>
+          <!-- Row 2: GB300 vs Rubin -->
+          <text x="16" y="102" fill="#f1f5f9" font-size="12.5" font-weight="700">報告二：GB300（AI 優化） vs 公開 Vera Rubin（500 tok/s）</text>
+          <rect x="16" y="112" width="224" height="28" rx="6" fill="#0284c7"/>
+          <text x="128" y="130" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">新卡溢價 1.563× ($3.61 ÷ $2.31)</text>
+          <text x="251" y="130" fill="#94a3b8" font-size="14" font-weight="800">×</text>
+          <rect x="266" y="112" width="156" height="28" rx="6" fill="#f59e0b"/>
+          <text x="344" y="130" text-anchor="middle" fill="#451a03" font-size="11.5" font-weight="700">實測吞吐 1.37×</text>
+          <text x="434" y="130" fill="#94a3b8" font-size="14" font-weight="800">=</text>
+          <rect x="450" y="110" width="132" height="32" rx="7" fill="rgba(245,158,11,0.22)" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="516" y="131" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="800">2.14× 每美元</text>
+          <text x="16" y="166" fill="#94a3b8" font-size="11">測試模型：Kimi K3.1 Pro（2.8T MoE）｜兩組皆由 SemiAnalysis InferenceX / AgentX 驗證，但基準為「改裝 vs 原廠」。</text>
+        </svg>
+      </div>
+
+      <div class="card">
+        <h2>報告三二階核爆：GDPx 能力對照 <span class="pill pill-violet">閉門 vs 公開</span></h2>
+        <p class="sub-note">晶片與軟工不到 40 分的閉門模型已能寫贏人類數月；如今雙破 60 分的 Claude Opus 5.6 直接對全行業公開。</p>
+        <svg viewBox="0 0 600 185" width="600" height="185" aria-label="GDPx 分數比較圖">
+          <rect x="0" y="0" width="600" height="185" rx="10" fill="#0d172b" stroke="#283b5f"/>
+          <!-- Legend -->
+          <rect x="16" y="13" width="12" height="12" rx="3" fill="#64748b"/>
+          <text x="34" y="23" fill="#cbd5e1" font-size="11.5">GPT-Ada（OpenAI 閉門邀請制）</text>
+          <rect x="240" y="13" width="12" height="12" rx="3" fill="#a78bfa"/>
+          <text x="258" y="23" fill="#ddd6fe" font-size="11.5" font-weight="700">Claude Opus 5.6（全行業公開）</text>
+          <!-- Overall -->
+          <text x="16" y="54" fill="#e2e8f0" font-size="12" font-weight="700">GDPx 總分</text>
+          <rect x="125" y="40" width="218" height="15" rx="4" fill="#64748b"/>
+          <text x="350" y="52" fill="#cbd5e1" font-size="11.5">33.6%</text>
+          <rect x="125" y="58" width="219" height="15" rx="4" fill="#a78bfa"/>
+          <text x="351" y="70" fill="#ddd6fe" font-size="11.5" font-weight="700">33.7%（打平）</text>
+          <!-- Chip design -->
+          <text x="16" y="102" fill="#e2e8f0" font-size="12" font-weight="700">晶片設計</text>
+          <rect x="125" y="88" width="241" height="15" rx="4" fill="#64748b"/>
+          <text x="373" y="100" fill="#cbd5e1" font-size="11.5">37.1%</text>
+          <rect x="125" y="106" width="396" height="15" rx="4" fill="#10b981"/>
+          <text x="528" y="118" fill="#6ee7b7" font-size="11.5" font-weight="700">61.0%</text>
+          <!-- SWE -->
+          <text x="16" y="150" fill="#e2e8f0" font-size="12" font-weight="700">軟體工程</text>
+          <rect x="125" y="136" width="188" height="15" rx="4" fill="#64748b"/>
+          <text x="320" y="148" fill="#cbd5e1" font-size="11.5">28.9%</text>
+          <rect x="125" y="154" width="390" height="15" rx="4" fill="#38bdf8"/>
+          <text x="522" y="166" fill="#7dd3fc" font-size="11.5" font-weight="700">60.0%</text>
+        </svg>
+        <div class="mini-grid" style="margin-top:10px;">
+          <div class="mini-box">
+            <div class="lbl">12/22 台股加權收盤（官方盤面 [A]）</div>
+            <div class="val c-red">38,667.49 點 (-853.2)</div>
+            <div class="kpi-sub">受美國眾議院《出口管制現代化法案》干擾</div>
+          </div>
+          <div class="mini-box">
+            <div class="lbl">核心反差｜市值已反映多極預期</div>
+            <div class="val c-amber">NVDA $3.39兆 vs AMD $8,280億</div>
+            <div class="kpi-sub">12/21 美股收盤基準 [B]</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TAB 02: DUAL SIMULATORS -->
+  <main class="panel grid-2-eq" id="panel-t2">
+    <section class="card">
+      <h2>模擬器 A｜企業 AI 算力帳單壓縮器 <span class="pill pill-green">即時 SVG 重繪</span></h2>
+      <p class="sub-note">以公開 Vera Rubin 方案為基準預算，拉動滑桿看不同速度目標與 AI 軟體優化等級下，各陣營真實硬體帳單變化。</p>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-head"><span>原始硬體基準預算（公開 Vera Rubin）</span><strong id="simABudgetLbl">$1.00 億</strong></div>
+          <input type="range" id="simABudget" min="10" max="1000" step="10" value="100">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>單用戶互動速度目標（tok/s/user）</span><strong id="simASpeedLbl">500 tok/s</strong></div>
+          <input type="range" id="simASpeed" min="100" max="500" step="25" value="500">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>AI 軟體棧優化等級（0% 公開 → 100% 深度特調）</span><strong id="simAOptLbl">100%</strong></div>
+          <input type="range" id="simAOpt" min="0" max="100" step="5" value="100">
+        </div>
+      </div>
+      <svg id="simASvg" viewBox="0 0 580 230" width="580" height="230" aria-label="企業 AI 算力帳單比較圖"></svg>
+      <div class="mini-grid" style="margin-top:10px;">
+        <div class="mini-box">
+          <div class="lbl">最省方案估算總花費</div>
+          <div class="val c-green" id="simABestVal">$2,800 萬</div>
+          <div class="kpi-sub" id="simABestName">GB300 AI 深度優化（參考上限估算）</div>
+        </div>
+        <div class="mini-box">
+          <div class="lbl">相較公開 Rubin 最高節省 CapEx</div>
+          <div class="val c-amber" id="simASaveVal">$7,200 萬（-72%）</div>
+          <div class="kpi-sub">500 tok/s + 100% 特調對齊報告區間 [B/C]</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>模擬器 B｜輝達毛利率 × 傑文斯悖論估值壓測 <span class="pill pill-amber">動態劇本判定</span></h2>
+      <p class="sub-note">同時拉動「定價權毛利壓力」與「廉價 Token 刺激之需求彈性」，觀察輝達獲利動能與隱含市值如何拔河。</p>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-head"><span>資料中心毛利率假設（基準 73%）</span><strong id="simBGmLbl">70%</strong></div>
+          <input type="range" id="simBGm" min="62" max="75" step="0.5" value="70">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>AI 需求彈性係數（傑文斯悖論量增倍數）</span><strong id="simBElastLbl">1.25×</strong></div>
+          <input type="range" id="simBElast" min="1.0" max="2.2" step="0.05" value="1.25">
+        </div>
+        <div class="slider-row">
+          <div class="slider-head"><span>市場給予之遠期本益比（基準 28×）</span><strong id="simBPeLbl">26×</strong></div>
+          <input type="range" id="simBPe" min="18" max="38" step="1" value="26">
+        </div>
+      </div>
+      <div class="mini-grid">
+        <div class="mini-box">
+          <div class="lbl">隱含總毛利金額相對基準變化</div>
+          <div class="val c-blue" id="simBProfitLbl">+19.9%</div>
+          <div class="kpi-sub">公式：(毛利率 ÷ 73%) × 需求彈性 − 1</div>
+        </div>
+        <div class="mini-box">
+          <div class="lbl">隱含遠期估值相對目前變化</div>
+          <div class="val c-amber" id="simBValLbl">+11.3%</div>
+          <div class="kpi-sub" id="simBPriceHint">參考基準：$141.44（12/21 收盤）→ 約 $157</div>
+        </div>
+      </div>
+      <svg id="simBSvg" viewBox="0 0 580 120" width="580" height="120" style="margin-top:10px;" aria-label="估值拔河溫度計"></svg>
+      <div class="scenario-box" id="simBScenario">
+        <strong id="simBScTitle" style="font-size:14px;">多極共存劇本（溫和重定價）</strong>
+        <p id="simBScDesc" style="margin:4px 0 0;font-size:12.5px;color:#cbd5e1;"></p>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0;">※ 本模擬器為簡化教學用敏感度模型（假設營業費用率與股數固定），非目標價預測或投資建議。</p>
+    </section>
+  </main>
+
+  <!-- TAB 03: SUPPLY CHAIN CHECKER -->
+  <main class="panel grid-2-wide" id="panel-t3">
+    <section class="card">
+      <h2>美股 × 台股 AI 算力供應鏈「受益 vs 承壓」查核器</h2>
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" type="button" data-cat="all">全部（14）</button>
+        <button class="filter-btn" type="button" data-cat="pressured">🔴 護城河受測</button>
+        <button class="filter-btn" type="button" data-cat="winner">🟢 晶片與雲端贏家</button>
+        <button class="filter-btn" type="button" data-cat="water">🔵 跨陣營賣水人</button>
+        <button class="filter-btn" type="button" data-cat="twsplit">🟡 台股供應鏈分化</button>
+        <input type="search" class="search-input" id="stockSearch" placeholder="搜尋代號、名稱或關鍵字（如 2330、ASIC、液冷）">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>市場／代號</th>
+              <th>公司／族群</th>
+              <th>參考價位（12/21–22）</th>
+              <th>戰略陣營</th>
+              <th>淨影響評級</th>
+            </tr>
+          </thead>
+          <tbody id="stockTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="col-stack">
+      <div class="card">
+        <h2>深度盯盤卡片 <span class="pill pill-amber">點選左側任一列切換</span></h2>
+        <div class="detail-box" id="stockDetailCard"></div>
+      </div>
+      <div class="card">
+        <h3>陣營判讀心法</h3>
+        <p style="font-size:12.5px;color:#cbd5e1;margin:0;">
+          <strong>1. 別把台股當日政策賣壓誤判成基本面惡化：</strong>12/22 加權重挫 853.20 點主因美國眾議院《出口管制現代化法案》衝擊，與 CUDA 護城河鬆動屬兩條並行主線。<br>
+          <strong>2. 越靠物理層越安全：</strong>先進製程、CoWoS 封裝、液冷散熱與高速光通訊不選邊站，只要 Token 總量放大就能吃到訂單。<br>
+          <strong>3. 觀察雲端大廠財報的折舊與資本支出結構：</strong>那才是判斷 AMD／ASIC 搶單速度的終極證據。
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- TAB 04: RED-TEAM + 90-DAY RADAR + EVIDENCE -->
+  <main class="panel grid-2" id="panel-t4">
+    <section class="col-stack">
+      <div class="card">
+        <h2>紅隊反方審計｜打破「CUDA 明天歸零」的四顆拆彈 <span class="pill pill-red">必讀防誤判</span></h2>
+        <div class="col-stack" style="gap:8px;">
+          <div class="redteam-item">
+            <h3>① 基準口徑不對稱（改裝車打原廠車）</h3>
+            <p>報告比較的是「AI 深度特調之 MI355X／GB300」對決「公開標準軟體棧之 Vera Rubin」。輝達同樣擁有頂尖模型與內部編譯團隊，當自家 Agent 導入 TensorRT-LLM / Dynamo 後，Rubin 的效能曲線也會上跳。真正被打破的是「軟體追趕時間差」，不是新硬體的物理天花板。</p>
+          </div>
+          <div class="redteam-item">
+            <h3>② 單一 MoE 推論 ≠ 萬卡級預訓練叢集</h3>
+            <p>Kimi K3.1 Pro（2.8T MoE）跑的是 AgentX 推論負載，瓶頸集中在記憶體頻寬、KV Cache 與排程，最吃軟體技巧。但超大型預訓練與強化學習叢集對連續數月零當機、自動容錯恢復與企業級 SLA 要求極高，且 AI 生成的晦澀底層碼仍有長期維護債。</p>
+          </div>
+          <div class="redteam-item">
+            <h3>③ NVLink 機櫃級互連是程式碼變不出來的物理牆</h3>
+            <p>AI 能優化資料排隊順序，卻變不出不存在的銅線與光頻寬。在超高併發 MoE All-to-All 通訊情境下，NVL72 將 72 張卡整合為單一記憶體域的 Scale-up 優勢，對手仍需透過 UALink 與乙太網逐步追趕。</p>
+          </div>
+          <div class="redteam-item">
+            <h3>④ 傑文斯悖論：量增 vs 毛利壓縮必須分開看</h3>
+            <p>Token 成本若真大降 72%，短期會引發 CapEx 過剩恐慌，但中長期多步驟 Agent 爆發反而推高總算力需求。重點是「餅會變大，但分餅的刀子已遞給競爭對手與買家」——總需求無虞不等於獨占毛利率永固。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>[A] / [B] / [C] 審計級證據核對總表</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>等級</th><th>關鍵主張／數據</th><th>來源口徑與限制</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="pill pill-green">[A]</span></td><td>台股 12/22 大跌 853.20 點收 38,667.49 點</td><td>公開交易所收盤與成交統計（約 7,071.86 億），受美國出口管制法案消息同步干擾。</td></tr>
+              <tr><td><span class="pill pill-blue">[B]</span></td><td>TCO $1.50 / $2.31 / $3.61 美元／小時</td><td>SemiAnalysis AI Cloud TCO 模型（MI355X / GB300 / Vera Rubin，大規模採購假設）。</td></tr>
+              <tr><td><span class="pill pill-blue">[B]</span></td><td>2.09×（MI355X）與 2.14×（GB300 vs Rubin）</td><td>SemiAnalysis InferenceX / AgentX 獨立驗證，Kimi K3.1 Pro 2.8T MoE、500 tok/s 門檻。</td></tr>
+              <tr><td><span class="pill pill-blue">[B]</span></td><td>Opus 5.6 總分 33.7%｜晶片 61%｜軟工 60%</td><td>SemiAnalysis GDPx 評測，對照閉門 GPT-Ada 33.6%（晶片 37.1% / 軟工 28.9%）。</td></tr>
+              <tr><td><span class="pill pill-blue">[B]</span></td><td>NVDA $141.44｜AMD $504.94｜AVGO $399.79</td><td>公開財經數據彙整之 2026-12-21 美股收盤價，TSM ADR $358.04、MRVL $173.00。</td></tr>
+              <tr><td><span class="pill pill-amber">[C]</span></td><td>$1 億硬體帳單最低壓至 $2,800 萬（-72%）</td><td>OpenAI 基於特定高互動速度目標之單方估算邊界值，不可無條件套用所有企業負載。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>未來 90 天綠黃紅三燈驗偽雷達 <span class="pill pill-green">6 大硬指標</span></h2>
+      <p class="sub-note">把判斷條件白紙黑字釘死，只追蹤財報數字、資本支出結構與開源社群合併紀錄。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>監控指標</th>
+              <th>🟢 綠燈（護城河穩／量增）</th>
+              <th>🟡 黃燈（多極共存重定價）</th>
+              <th>🔴 紅燈（結構侵蝕確立）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>① 輝達資料中心毛利率</strong></td>
+              <td>守穩 71% 以上且下季指引續強。</td>
+              <td>震盪 67%～71%，反映議價升溫。</td>
+              <td>跌破 67% 且指引下修。</td>
+            </tr>
+            <tr>
+              <td><strong>② CSP 非輝達採購比重</strong></td>
+              <td>MI355X/ASIC 僅小量驗證。</td>
+              <td>連兩季達新增 CapEx 25%～35%。</td>
+              <td>突破 35% 且大規模替換既有架構。</td>
+            </tr>
+            <tr>
+              <td><strong>③ Rubin 軟體反擊實測</strong></td>
+              <td>導入 AI 優化後遠超 GB300 / MI355X。</td>
+              <td>小幅領先，新舊世代拉長並存。</td>
+              <td>無法覆蓋 56% 溢價導致換代遞延。</td>
+            </tr>
+            <tr>
+              <td><strong>④ 開源 Kernel 合併進度</strong></td>
+              <td>AI 生成碼仍停留在 Demo 階段。</td>
+              <td>Triton/SGLang/vLLM 局部上線。</td>
+              <td>ROCm/ASIC 堆疊大量通過壓測。</td>
+            </tr>
+            <tr>
+              <td><strong>⑤ CSP 伺服器折舊年限</strong></td>
+              <td>維持原年限並加速汰舊搶新卡。</td>
+              <td>推論與訓練機隊分流延壽。</td>
+              <td>四大雲廠集體宣布再拉長折舊。</td>
+            </tr>
+            <tr>
+              <td><strong>⑥ 台積電 CoWoS 結構</strong></td>
+              <td>總產能滿載且輝達維持絕對主導。</td>
+              <td>產能滿載，AMD/ASIC 佔比溫和升。</td>
+              <td>整體需求轉弱、封裝排隊鬆動。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scenario-box" style="background:var(--blue-soft);border-color:rgba(56,189,248,0.45);margin-top:12px;">
+        <strong style="color:#bae6fd;font-size:13.5px;">本戰情室閱讀與合規聲明</strong>
+        <p style="margin:4px 0 0;font-size:12px;color:#e2e8f0;">本互動戰情室所有內容均依公開研究機構報告、財經媒體彙整與交易所公開數據整理，已完成去識別化檢核與 [A]/[B]/[C] 分級標註。僅供研究交流與情境模擬參考，不構成任何投資買賣建議或目標價承諾。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-bar">
+    <span>CUDA 護城河攻防戰｜SemiAnalysis 三報告 × AI 算力重定價（2026-12-22）</span>
+    <span>100% 離線單檔 HTML（零外部 CDN）｜支援筆電 125%/150% 縮放與手機直讀</span>
+  </footer>
+</div>
+
+<script>
+(function() {
+  // ===== 1. Tab switching =====
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.panel');
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var id = btn.getAttribute('data-tab');
+      tabBtns.forEach(function(b) { b.classList.remove('active'); });
+      panels.forEach(function(p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      var target = document.getElementById('panel-' + id);
+      if (target) target.classList.add('active');
+    });
+  });
+
+  // ===== 2. Dual-track audio switcher with local filename fallback =====
+  var drawer = document.getElementById('audioDrawer');
+  var toggleBtn = document.getElementById('toggleAudioBtn');
+  var audioEl = document.getElementById('audioPlayer');
+  var btnBrief = document.getElementById('btnBrief');
+  var btnDeep = document.getElementById('btnDeep');
+  var dlTrack = document.getElementById('dlTrack');
+  var audioDesc = document.getElementById('audioDesc');
+
+  var tracks = {
+    brief: {
+      primary: './podcast-brief.mp3',
+      fallback: './每日投資科技筆記_2026-12-22_CUDA護城河攻防與AI算力重定價_精簡精華版.mp3',
+      desc: '目前載入：精簡精華版（小晨 × 小宇對談）— 快速驗算 2.09× / 2.14× 數據、Opus 5.6 公開化衝擊與美台四大陣營重點。'
+    },
+    deep: {
+      primary: './podcast-deep.mp3',
+      fallback: './每日投資科技筆記_2026-12-22_CUDA護城河攻防與AI算力重定價_完整深度版.mp3',
+      desc: '目前載入：完整深度版（小晨 × 小宇七章節深挖）— 完整拆解盤面反差、五層護城河、紅隊四點拆彈、傑文斯悖論與 90 天驗偽雷達。'
+    }
+  };
+  var currentTrack = 'brief';
+  var triedFallback = false;
+
+  function loadTrack(key, autoPlay) {
+    currentTrack = key;
+    triedFallback = false;
+    var t = tracks[key];
+    btnBrief.classList.toggle('active', key === 'brief');
+    btnDeep.classList.toggle('active', key === 'deep');
+    audioEl.src = t.primary;
+    dlTrack.href = t.primary;
+    audioDesc.textContent = t.desc;
+    audioEl.load();
+    if (autoPlay) {
+      audioEl.play().catch(function() {});
+    }
+  }
+
+  audioEl.addEventListener('error', function() {
+    if (!triedFallback) {
+      triedFallback = true;
+      var fb = tracks[currentTrack].fallback;
+      audioEl.src = fb;
+      dlTrack.href = fb;
+      audioEl.load();
+    }
+  });
+
+  toggleBtn.addEventListener('click', function() {
+    drawer.classList.toggle('open');
+  });
+  btnBrief.addEventListener('click', function() { loadTrack('brief', true); });
+  btnDeep.addEventListener('click', function() { loadTrack('deep', true); });
+
+  // ===== 3. Interactive 5-layer moat diagram =====
+  var layerInfo = {
+    L1: {
+      title: 'L1｜應用與模型框架層（PyTorch / API / Agent 編排）',
+      risk: '鬆動風險：高（已標準化）',
+      pill: 'pill-red',
+      body: '上層模型介面、PyTorch 框架與 Agent 工作流早已高度開源與標準化，客戶只要改寫幾行設定即可切換底層算力後端，輝達在此層幾乎無法建立獨家定價權。',
+      defense: '代表關鍵：模型廠掌握終端應用入口，議價權隨底層替代方案增多而持續上移。'
+    },
+    L2: {
+      title: 'L2｜推論調度與服務棧層（Dynamo / TensorRT-LLM vs vLLM / SGLang）',
+      risk: '鬆動風險：極高（重災區）',
+      pill: 'pill-red',
+      body: '這是 OpenAI GPT-Ada 本次打擊最重的層級。KV Cache 管理、動態批處理與多卡排程本質上是演算法搜尋問題，AI Agent 可 24 小時自動迭代出遠勝人類手寫預設值的調度邏輯。',
+      defense: '代表關鍵：開源陣營 vLLM / SGLang 與 AI 客製排程棧將快速拉平預設軟體差距。'
+    },
+    L3: {
+      title: 'L3｜CUDA 與底層 GPU 算子層（PTX / SASS / Triton Kernel）',
+      risk: '鬆動風險：中高（明顯鬆動）',
+      pill: 'pill-amber',
+      body: '過去二十年非輝達晶片最痛的是「需要數百名頂尖工程師花數年手刻算子」。GPT-Ada 與公開版 Opus 5.6 讓 AI Agent 可自動對照硬體手冊生成高效能 Kernel，把適配週期從數月壓至數日；但 CUDA 在老牌科學計算與企業級除錯生態的長尾相容性短期仍具黏著度。',
+      defense: '代表防線與觀察點：輝達將自家 AI Agent 導入 CUDA/PTX 編譯器之反擊進度｜GitHub 上 ROCm / Triton 開源算子合併量。'
+    },
+    L4: {
+      title: 'L4｜NVLink 與機櫃級高速互連層（NVL72 / 銅纜背板 / Spectrum-X）',
+      risk: '鬆動風險：中低（硬底氣）',
+      pill: 'pill-blue',
+      body: '軟體能減少不必要的資料搬移，但變不出不存在的銅線與光頻寬。超大 MoE 模型在 All-to-All 通訊時極度依賴整機櫃單一記憶體域，這是輝達短期最難被純軟體繞開的物理防線。',
+      defense: '代表關鍵：觀察 UALink 與博通／邁威爾高速乙太網聯盟何時在萬卡叢集追平延遲與良率。'
+    },
+    L5: {
+      title: 'L5｜先進製程、封裝、記憶體與液冷層（TSMC / CoWoS / HBM）',
+      risk: '鬆動風險：最低（物理鐵壁）',
+      pill: 'pill-green',
+      body: '無論最後是 GB300、Vera Rubin、AMD MI355X 還是雲端自研 ASIC 勝出，全部都得排隊爭搶台積電先進製程、CoWoS 先進封裝、HBM 堆疊、電源與液冷散熱。這是跨陣營通吃的物理層賣水人。',
+      defense: '代表關鍵：若傑文斯悖論帶動 Token 總量翻倍，第五層反而是「免受單價戰傷害、直享總量爆發」的避風港。'
+    }
+  };
+  document.querySelectorAll('.moat-layer').forEach(function(el) {
+    el.addEventListener('click', function() {
+      var k = el.getAttribute('data-layer');
+      var info = layerInfo[k];
+      if (!info) return;
+      document.getElementById('ldTitle').textContent = info.title;
+      var rp = document.getElementById('ldRisk');
+      rp.textContent = info.risk;
+      rp.className = 'pill ' + info.pill;
+      document.getElementById('ldBody').textContent = info.body;
+      document.getElementById('ldDefense').textContent = info.defense;
+    });
+  });
+
+  // ===== 4. Simulator A: Compute Bill Compressor =====
+  var simABudget = document.getElementById('simABudget');
+  var simASpeed = document.getElementById('simASpeed');
+  var simAOpt = document.getElementById('simAOpt');
+
+  function fmtUSDWan(mUsd) {
+    if (mUsd >= 100) return '$' + (mUsd / 100).toFixed(2) + ' 億';
+    return '$' + Math.round(mUsd * 100).toLocaleString() + ' 萬';
+  }
+
+  function renderSimA() {
+    var budget = parseFloat(simABudget.value); // in $M USD
+    var speed = parseFloat(simASpeed.value);   // 100..500 tok/s
+    var opt = parseFloat(simAOpt.value) / 100; // 0..1
+
+    document.getElementById('simABudgetLbl').textContent = fmtUSDWan(budget);
+    document.getElementById('simASpeedLbl').textContent = speed + ' tok/s';
+    document.getElementById('simAOptLbl').textContent = Math.round(opt * 100) + '%';
+
+    // Anchor at 500 tok/s & 100% opt:
+    // Rubin Public = 1.00 * budget
+    // GB300 Public = 0.72 * budget (scaled moderately by speed)
+    // GB300 AI-Opt = budget / 2.14 * (speedFactor) -> further OpenAI capex stretch hits ~0.28 at 500/100%
+    // MI355X AI-Opt = ~ (GB300 Public / 2.09) interpolated from opt=0 (~0.85 * budget)
+    var spdFactor = 0.85 + 0.15 * ((500 - speed) / 400); // lower speed target eases premium hardware advantage
+    var rubinPub = budget;
+    var gb300Pub = budget * (0.68 + 0.08 * ((speed - 100) / 400));
+    var gb300OptRatio = 0.68 + (0.467 - 0.68) * opt; // 1 / 2.14 = 0.467
+    var gb300Opt = budget * gb300OptRatio * spdFactor;
+    var gb300MaxOpt = budget * (0.68 + (0.28 - 0.68) * opt) * (0.94 + 0.06 * ((500 - speed) / 400)); // $100M -> $28M boundary [C]
+    var mi355Opt = budget * ((0.92 + (0.345 - 0.92) * opt) * spdFactor); // ~0.72/2.09 = 0.345
+
+    var bars = [
+      { label: 'Vera Rubin 公開版（基準）', val: rubinPub, col: '#64748b', tag: '[B]' },
+      { label: 'GB300 公開最佳方案', val: gb300Pub, col: '#38bdf8', tag: '[B]' },
+      { label: 'GB300 AI 深度特調（2.14×）', val: gb300Opt, col: '#f59e0b', tag: '[B]' },
+      { label: 'AMD MI355X AI 特調（2.09×）', val: mi355Opt, col: '#10b981', tag: '[B]' },
+      { label: '極限帳單壓縮估算上限', val: gb300MaxOpt, col: '#a78bfa', tag: '[C]' }
+    ];
+
+    var svg = document.getElementById('simASvg');
+    var maxV = rubinPub * 1.04;
+    var html = '<rect x="0" y="0" width="580" height="230" rx="10" fill="#0d172b" stroke="#283b5f"/>';
+    bars.forEach(function(b, i) {
+      var y = 18 + i * 41;
+      var w = Math.max(12, Math.round((b.val / maxV) * 290));
+      var pct = Math.round((b.val / rubinPub) * 100);
+      html += '<text x="16" y="' + (y + 18) + '" fill="#e2e8f0" font-size="11.5" font-weight="700">' + b.label + ' ' + b.tag + '</text>';
+      html += '<rect x="208" y="' + (y + 4) + '" width="' + w + '" height="22" rx="5" fill="' + b.col + '"/>';
+      html += '<text x="' + (216 + w) + '" y="' + (y + 19) + '" fill="#f8fafc" font-size="11.5" font-weight="700">' + fmtUSDWan(b.val) + ' (' + pct + '%)</text>';
+    });
+    svg.innerHTML = html;
+
+    var best = bars.reduce(function(a, b) { return b.val < a.val ? b : a; });
+    var save = budget - best.val;
+    var savePct = Math.round((save / budget) * 100);
+    document.getElementById('simABestVal').textContent = fmtUSDWan(best.val);
+    document.getElementById('simABestName').textContent = best.label + '（' + best.tag + '）';
+    document.getElementById('simASaveVal').textContent = fmtUSDWan(save) + '（-' + savePct + '%）';
+  }
+  [simABudget, simASpeed, simAOpt].forEach(function(el) { el.addEventListener('input', renderSimA); });
+  renderSimA();
+
+  // ===== 5. Simulator B: NVDA GM x Jevons Paradox =====
+  var simBGm = document.getElementById('simBGm');
+  var simBElast = document.getElementById('simBElast');
+  var simBPe = document.getElementById('simBPe');
+
+  function renderSimB() {
+    var gm = parseFloat(simBGm.value);
+    var elast = parseFloat(simBElast.value);
+    var pe = parseFloat(simBPe.value);
+
+    document.getElementById('simBGmLbl').textContent = gm.toFixed(1) + '%';
+    document.getElementById('simBElastLbl').textContent = elast.toFixed(2) + '×';
+    document.getElementById('simBPeLbl').textContent = pe + '×';
+
+    var profitRatio = (gm / 73.0) * elast;
+    var valRatio = profitRatio * (pe / 28.0);
+    var pPct = (profitRatio - 1) * 100;
+    var vPct = (valRatio - 1) * 100;
+    var impPrice = 141.44 * valRatio;
+
+    document.getElementById('simBProfitLbl').textContent = (pPct >= 0 ? '+' : '') + pPct.toFixed(1) + '%';
+    document.getElementById('simBValLbl').textContent = (vPct >= 0 ? '+' : '') + vPct.toFixed(1) + '%';
+    document.getElementById('simBPriceHint').textContent = '參考基準：$141.44（12/21 收盤）→ 約 $' + impPrice.toFixed(1);
+
+    var scBox = document.getElementById('simBScenario');
+    var scTitle = document.getElementById('simBScTitle');
+    var scDesc = document.getElementById('simBScDesc');
+    if (vPct <= -10) {
+      scBox.style.background = 'rgba(244,63,94,0.14)';
+      scBox.style.borderColor = '#f43f5e';
+      scTitle.style.color = '#fda4af';
+      scTitle.textContent = '🔴 估值壓縮劇本（毛利下跌快於量增）';
+      scDesc.textContent = '客戶議價與 AMD/ASIC 搶單壓低毛利率，且廉價 Token 尚未刺激出足夠的新增量，市場給予較保守倍數。';
+    } else if (vPct >= 25) {
+      scBox.style.background = 'rgba(16,185,129,0.14)';
+      scBox.style.borderColor = '#10b981';
+      scTitle.style.color = '#6ee7b7';
+      scTitle.textContent = '🟢 傑文斯需求爆發劇本（以量補價大成功）';
+      scDesc.textContent = '單一任務變便宜大幅引爆多步驟 Agent 與企業推論總量，雖然單卡毛利溫和回落，總獲利金額與估值反而創高。';
+    } else {
+      scBox.style.background = 'rgba(245,158,11,0.14)';
+      scBox.style.borderColor = '#f59e0b';
+      scTitle.style.color = '#fde68a';
+      scTitle.textContent = '🟡 多極共存劇本（溫和重定價區間）';
+      scDesc.textContent = '軟體稅鬆動壓抑極致倍數，但總算力需求穩健向上，形成「上有毛利頂、下有需求底」的高檔震盪重定價。';
+    }
+
+    // Thermometer SVG (-40% to +100%)
+    var norm = Math.max(0, Math.min(1, (vPct + 40) / 140));
+    var px = Math.round(24 + norm * 532);
+    var bSvg = document.getElementById('simBSvg');
+    bSvg.innerHTML =
+      '<rect x="0" y="0" width="580" height="120" rx="10" fill="#0d172b" stroke="#283b5f"/>' +
+      '<text x="24" y="28" fill="#cbd5e1" font-size="12" font-weight="700">隱含估值相對變化溫度計（-40% → +100%）</text>' +
+      '<rect x="24" y="48" width="114" height="20" rx="5" fill="#be123c"/>' +
+      '<rect x="138" y="48" width="133" height="20" fill="#d97706"/>' +
+      '<rect x="271" y="48" width="285" height="20" rx="5" fill="#059669"/>' +
+      '<line x1="176" y1="42" x2="176" y2="74" stroke="#f8fafc" stroke-width="1.5" stroke-dasharray="3,2"/>' +
+      '<text x="176" y="92" text-anchor="middle" fill="#cbd5e1" font-size="10.5">0% 基準</text>' +
+      '<polygon points="' + px + ',42 ' + (px - 7) + ',32 ' + (px + 7) + ',32" fill="#fde047"/>' +
+      '<line x1="' + px + '" y1="42" x2="' + px + '" y2="74" stroke="#fde047" stroke-width="3"/>' +
+      '<text x="' + Math.max(48, Math.min(532, px)) + '" y="109" text-anchor="middle" fill="#fde047" font-size="11.5" font-weight="800">' + (vPct >= 0 ? '+' : '') + vPct.toFixed(1) + '%</text>' +
+      '<text x="24" y="92" fill="#fda4af" font-size="10">-40% 壓縮</text>' +
+      '<text x="556" y="92" text-anchor="end" fill="#6ee7b7" font-size="10">+100% 爆發</text>';
+  }
+  [simBGm, simBElast, simBPe].forEach(function(el) { el.addEventListener('input', renderSimB); });
+  renderSimB();
+
+  // ===== 6. US/TW Supply Chain Checker =====
+  var stocks = [
+    { id: 'NVDA', market: '美股', name: 'NVIDIA 輝達', price: '$141.44 (+0.16%)', cat: 'pressured', catLabel: '護城河受測', impact: '中性偏審慎', pill: 'pill-red',
+      thesis: '市值約 $3.39 兆，已自年內高點明顯修正。軟體稅鬆動挑戰高倍數與換代溢價，但 NVL72 物理互連與訓練叢集仍具硬底氣。',
+      kpi: '資料中心毛利率 70% 防線｜Rubin 導入 AI 優化後之每美元反擊實測。',
+      risk: '若雲端巨頭集體延後換卡或拉長折舊年限，遠期 P/E 仍存下修空間。' },
+    { id: 'AMD', market: '美股', name: 'AMD 超微', price: '$504.94 (-1.54%)', cat: 'winner', catLabel: '晶片與雲端贏家', impact: '直接受益（留意高基期）', pill: 'pill-green',
+      thesis: '市值約 $8,280 億。MI355X 每小時 TCO 低 GB300 約 35%，AI Agent 直接幫它拆掉 ROCm 軟體短板的最大地雷。',
+      kpi: '大型 CSP 實質採購佔比是否連續兩季上跳｜MI355X/MI455X 量產良率。',
+      risk: '市值期待值已高，不能只贏在跑分基準，必須看到大單營收兌現。' },
+    { id: 'AVGO', market: '美股', name: 'Broadcom 博通', price: '$399.79 (+2.42%)', cat: 'winner', catLabel: '晶片與雲端贏家', impact: '結構性受益', pill: 'pill-green',
+      thesis: '自研 AI ASIC 與高速乙太網交換器雙料龍頭。公開大模型降低 ASIC 軟體適配成本，加速雲廠去單一化。',
+      kpi: 'AI ASIC 營收增速｜Tomahawk 系列高速交換器滲透率。',
+      risk: '單一大客戶專案遞延或雲廠資本支出結構性轉弱。' },
+    { id: 'MRVL', market: '美股', name: 'Marvell 邁威爾', price: '$173.00 (-1.09%)', cat: 'winner', catLabel: '晶片與雲端贏家', impact: '結構性受益', pill: 'pill-green',
+      thesis: '受惠雲端自研晶片開案成長與資料中心光互連 DSP 升級，屬於多極算力與乙太網擴張的直接受惠者。',
+      kpi: '客製化晶片量產爬坡曲線｜800G/1.6T 光模組晶片需求。',
+      risk: 'ASIC 競爭加劇與毛利率結構稀釋風險。' },
+    { id: 'CSP', market: '美股', name: '四大雲端巨頭（MSFT/GOOGL/AMZN/META）', price: '議價權翻轉', cat: 'winner', catLabel: '晶片與雲端贏家', impact: '買方最大贏家', pill: 'pill-green',
+      thesis: 'AI 壓縮算力帳單加上舊卡延壽，可直接緩解巨額 CapEx 帶來的折舊費用壓力，同時取得對輝達更強的議價籌碼。',
+      kpi: '資本支出強度與自由現金流回升｜是否調整 AI 伺服器折舊年限。',
+      risk: '若 AI 應用變現速度不如預期，市場仍會檢視整體投資報酬率。' },
+    { id: 'TSM', market: '美股 ADR', name: 'TSMC 台積電 ADR', price: '$358.04 (+0.61%)', cat: 'water', catLabel: '跨陣營賣水人', impact: '最穩健通吃', pill: 'pill-blue',
+      thesis: '無論贏家是 GB300、Vera Rubin、MI355X 或雲廠自研 ASIC，先進製程與 CoWoS 封裝全都繞不開台積電。',
+      kpi: 'CoWoS 總產能稼動率與非輝達客戶佔比變化。',
+      risk: '短期受美國《出口管制現代化法案》等政策訊息干擾。' },
+    { id: '2330', market: '台股', name: '台積電', price: '2,145 元 (-50)', cat: 'water', catLabel: '跨陣營賣水人', impact: '最穩健通吃', pill: 'pill-blue',
+      thesis: '12/22 隨台股政策賣壓拉回 50 元。長線來看「單價鬆動傷不到代工、總量爆發直灌營收」，是最純正物理層鐵壁。',
+      kpi: '2nm/A16 推進與先進封裝擴產進度｜法說毛利率指引。',
+      risk: '地緣政治、關稅與出口管制細則超預期收緊。' },
+    { id: '3661', market: '台股', name: '世芯-KY', price: '4,665 元 (-30)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '偏多（ASIC 多元化）', pill: 'pill-amber',
+      thesis: '公開大模型把自研晶片軟體導入門檻砍半，有利更多雲端與大型企業加速開案定制 ASIC。',
+      kpi: '北美大客戶次世代晶片量產時程｜CoWoS 產能取得狀況。',
+      risk: '單一客戶高度集中與專案空窗期波動。' },
+    { id: '3443', market: '台股', name: '創意', price: '6,700 元 (-100)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '偏多（ASIC＋先進封裝）', pill: 'pill-amber',
+      thesis: '深度綁定台積電先進封裝生態，若多極算力推升中小型雲廠與 AI 新創開案需求，具長期結構機會。',
+      kpi: 'NRE 轉量產比重與高階 HBM/CoWoS 相關委託設計案量。',
+      risk: '高估值位階下對單季營收認列節奏極度敏感。' },
+    { id: '2454', market: '台股', name: '聯發科', price: '3,730 元 (-100)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '偏多（雲端＋邊緣）', pill: 'pill-amber',
+      thesis: '同時切入雲端資料中心 ASIC 與終端邊緣 AI 推理；廉價高效推論模型亦有利邊緣 AI 換機潮。',
+      kpi: '資料中心 ASIC 首案落地與營收貢獻時程。',
+      risk: '終端手機需求循環與先進製程成本轉嫁能力。' },
+    { id: '2317', market: '台股', name: '鴻海', price: '225.5 元 (-2.5)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '中性偏穩（看組合）', pill: 'pill-amber',
+      thesis: '深度掌握高階 AI 整機櫃製造，同時具備多雲客戶布局能力，後續看非輝達平台接單佔比能否抵銷潛在拉貨換檔。',
+      kpi: 'AI 伺服器整櫃出貨與垂直整合毛利率變化。',
+      risk: '若單一旗艦架構換代遞延，短期稼動率恐受影響。' },
+    { id: '2382', market: '台股', name: '廣達', price: '285.5 元 (+4.5)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '中性偏強（逆勢抗跌）', pill: 'pill-green',
+      thesis: '12/22 大盤大跌 853 點下逆勢收紅 +1.60%，展現籌碼與客戶結構韌性；涵蓋多家一線 CSP 訂單。',
+      kpi: '四大雲端客戶新增資本支出份額與毛利率穩定度。',
+      risk: '同業整櫃競爭加劇壓縮組裝代工利潤率。' },
+    { id: '6669', market: '台股', name: '緯穎', price: '1,625 元 (-50)', cat: 'twsplit', catLabel: '台股供應鏈分化', impact: '結構受惠轉單', pill: 'pill-green',
+      thesis: '長期深耕雲端大廠白牌與自研 ASIC 伺服器，若買方預算由高溢價通用卡移轉至自研晶片與 AMD，具備轉單保護傘。',
+      kpi: 'ASIC 伺服器營收佔比與北美雲廠拉貨節奏。',
+      risk: '主要客戶單季資本支出節奏擺動較大。' },
+    { id: '3017', market: '台股', name: '奇鋐（液冷散熱代表）', price: '2,505 元 (-75)', cat: 'water', catLabel: '跨陣營賣水人', impact: '物理層長期受益', pill: 'pill-blue',
+      thesis: '晶片陣營怎麼輪動，機櫃熱設計功耗持續上升是不可逆的物理趨勢，水冷板與分歧管具跨平台剛性需求。',
+      kpi: '液冷營收佔比與新世代高功耗機櫃滲透率。',
+      risk: '競爭者擴產導致標準件價格下滑。' }
+  ];
+
+  // Update count label in "all" button accurately
+  var allBtn = document.querySelector('.filter-btn[data-cat="all"]');
+  if (allBtn) allBtn.textContent = '全部（' + stocks.length + '）';
+
+  var activeCat = 'all';
+  var selectedId = 'NVDA';
+  var tbody = document.getElementById('stockTbody');
+  var searchEl = document.getElementById('stockSearch');
+  var detailCard = document.getElementById('stockDetailCard');
+
+  function renderDetail(s) {
+    if (!s) return;
+    detailCard.innerHTML =
+      '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;">' +
+        '<strong style="font-size:15px;color:#fff;">' + s.id + '｜' + s.name + '</strong>' +
+        '<span class="pill ' + s.pill + '">' + s.impact + '</span>' +
+      '</div>' +
+      '<div style="font-size:12px;color:#94a3b8;">' + s.market + ' ・ 參考價位：<strong style="color:#fde68a;">' + s.price + '</strong> ・ 陣營：' + s.catLabel + '</div>' +
+      '<div style="font-size:12.5px;color:#e2e8f0;"><strong>核心邏輯：</strong>' + s.thesis + '</div>' +
+      '<div style="font-size:12.5px;color:#7dd3fc;"><strong>關鍵檢驗指標：</strong>' + s.kpi + '</div>' +
+      '<div style="font-size:12px;color:#fda4af;"><strong>主要風險：</strong>' + s.risk + '</div>';
+  }
+
+  function renderStocks() {
+    var q = (searchEl.value || '').trim().toLowerCase();
+    var filtered = stocks.filter(function(s) {
+      var catOk = activeCat === 'all' || s.cat === activeCat;
+      var qOk = !q || (s.id + ' ' + s.name + ' ' + s.catLabel + ' ' + s.thesis + ' ' + s.kpi).toLowerCase().indexOf(q) >= 0;
+      return catOk && qOk;
+    });
+    tbody.innerHTML = filtered.map(function(s) {
+      return '<tr class="stock-row' + (s.id === selectedId ? ' selected' : '') + '" data-id="' + s.id + '">' +
+        '<td><strong>' + s.id + '</strong><br><span style="font-size:11px;color:#94a3b8;">' + s.market + '</span></td>' +
+        '<td>' + s.name + '</td>' +
+        '<td>' + s.price + '</td>' +
+        '<td>' + s.catLabel + '</td>' +
+        '<td><span class="pill ' + s.pill + '">' + s.impact + '</span></td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:18px;">查無符合條件之標的</td></tr>';
+
+    tbody.querySelectorAll('tr.stock-row').forEach(function(tr) {
+      tr.addEventListener('click', function() {
+        selectedId = tr.getAttribute('data-id');
+        var found = stocks.find(function(x) { return x.id === selectedId; });
+        renderDetail(found);
+        tbody.querySelectorAll('tr.stock-row').forEach(function(r) {
+          r.classList.toggle('selected', r.getAttribute('data-id') === selectedId);
+        });
+      });
+    });
+    var cur = stocks.find(function(x) { return x.id === selectedId; });
+    renderDetail(cur || filtered[0]);
+  }
+
+  document.querySelectorAll('.filter-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      activeCat = btn.getAttribute('data-cat');
+      document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      renderStocks();
+    });
+  });
+  searchEl.addEventListener('input', renderStocks);
+  renderStocks();
+})();
+</script>
+</body>
+</html>
